@@ -273,10 +273,11 @@
     const isMobile = typeof window.innerWidth === 'number' && window.innerWidth <= 760;
     const isDetail = els.appRoot.classList.contains('mobile-detail-grid');
     if (isMobile && !isDetail) {
-      const w = els.chartWrap.clientWidth || (window.innerWidth - 10);
+      const rectW = els.chartWrap.getBoundingClientRect ? els.chartWrap.getBoundingClientRect().width : 0;
+      const w = rectW || els.chartWrap.clientWidth || (window.innerWidth - 10);
       const scale = Math.min(1, Math.max(0.25, w / 830));
       els.zwScaler.style.transform = `scale(${scale})`;
-      els.chartWrap.style.height = `${Math.ceil(830 * scale)}px`;
+      els.chartWrap.style.height = `${(830 * scale).toFixed(2)}px`;
     } else {
       els.zwScaler.style.transform = '';
       els.chartWrap.style.height = '';
