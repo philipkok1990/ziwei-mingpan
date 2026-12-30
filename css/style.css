@@ -487,6 +487,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
   pointer-events: none;
   z-index: 6;
 }
@@ -1254,7 +1255,7 @@ body {
     font-size: 8px;
   }
 
-  /* 默认手机“正方全览”模式：把 800x800 正四方盘等比缩放到手机宽，下方展示大字详情 */
+  /* 默认手机“正方全览”模式：把 830x830(含15px外沿留白) 正四方盘等比缩放到手机宽，确保离心箭头不裁切 */
   .chart-wrap {
     width: 100%;
     padding: 0;
@@ -1262,8 +1263,9 @@ body {
   }
 
   .app:not(.mobile-detail-grid) .zw-scaler {
-    width: 800px;
-    height: 800px;
+    width: 830px;
+    height: 830px;
+    padding: 15px;
     transform-origin: top left;
   }
 
