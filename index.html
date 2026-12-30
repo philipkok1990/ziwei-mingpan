@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>紫微斗数 · 命盘</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app" id="app-root">
+    <!-- 左侧控制栏（Web端贴边，确保右侧正四方命盘一屏看全；手机端自动折叠） -->
+    <aside class="sidebar" id="sidebar">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">紫微</span>
+          <div class="brand-title">
+            <h1>紫微斗数命盘</h1>
+            <span class="brand-sub" id="chart-brief">—</span>
+          </div>
+        </div>
+
+        <div class="topbar-btns">
+          <button type="button" id="btn-collapse-sidebar" class="btn btn-outline btn-sm web-only-btn" title="收起/展开侧栏">收起栏</button>
+          <div class="mobile-quick-bar">
+            <select id="person-select-mobile" class="mobile-person-sel" aria-label="切换人物"></select>
+            <button type="button" id="btn-mobile-view" class="btn btn-outline btn-sm" title="切换正方全览/全宽详盘">详盘</button>
+            <button type="button" id="btn-mobile-stars" class="btn btn-outline btn-sm" title="切换全108星/核心星">108星</button>
+            <button type="button" id="btn-toggle-drawer" class="btn btn-outline btn-sm">档案 ▾</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 手机端运限紧凑摘要条（点击“运限 ▾”展开详细筛选） -->
+      <div class="mobile-transit-strip" id="mobile-transit-strip">
+        <span class="m-transit-summary" id="mobile-transit-summary">—</span>
+        <div class="m-transit-actions">
+          <button type="button" id="btn-toggle-transit" class="btn btn-outline btn-sm">运限 ▾</button>
+          <button type="button" id="btn-mobile-today" class="btn btn-outline btn-sm">今日</button>
+          <button type="button" id="btn-mobile-clear" class="btn btn-outline btn-sm" hidden>清除</button>
+        </div>
+      </div>
+
+      <!-- 人物档案与生辰 -->
+      <section class="toolbar profile-toolbar" id="profile-toolbar" aria-label="人物生辰">
+        <form id="profile-form" class="profile-form">
+          <label class="field field-person">
+            <span>人物档案</span>
+            <select id="person-select">
+              <option value="">选择人物...</option>
+            </select>
+          </label>
+          <div class="field-row-2">
+            <label class="field">
+              <span>姓名</span>
+              <input id="person-name" type="text" placeholder="姓名" />
+            </label>
+            <label class="field field-xs">
+              <span>性别</span>
+              <select id="person-gender">
+                <option value="male">男</option>
+                <option value="female">女</option>
+              </select>
+            </label>
+          </div>
+          <div class="field-row-2">
+            <label class="field">
+              <span>阳历日期</span>
+              <input id="birth-date" type="date" required />
+            </label>
+            <label class="field field-xs">
+              <span>时间</span>
+              <input id="birth-time" type="time" required />
+            </label>
+          </div>
+          <div class="form-btns">
+            <button type="submit" class="btn btn-solid">排盘</button>
+            <button type="button" id="save-person" class="btn btn-outline">保存</button>
+            <button type="button" id="delete-person" class="btn btn-outline" hidden>删除</button>
+            <button type="button" id="export-people" class="btn btn-outline">导出</button>
+            <label class="btn btn-outline btn-file">
+              导入
+              <input type="file" id="import-people" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <!-- 五维运限筛选栏：大运 / 年运 / 月运 / 日运 / 时运 -->
+      <section class="toolbar transit-toolbar" id="transit-toolbar" aria-label="运限筛选">
+        <div class="transit-row">
+          <div class="layer-switches" role="group" aria-label="运限层级开关">
+            <button type="button" class="layer-pill active" data-layer="natal" disabled>本命</button>
+            <button type="button" class="layer-pill active" data-layer="dayun">大运</button>
+            <button type="button" class="layer-pill active" data-layer="year">年运</button>
+            <button type="button" class="layer-pill active" data-layer="month">月运</button>
+            <button type="button" class="layer-pill" data-layer="day">日运</button>
+            <button type="button" class="layer-pill" data-layer="hour">时运</button>
+          </div>
+
+          <div class="transit-quick">
+            <label class="ctrl-inline jump-wrap">
+              <span>阳历</span>
+              <input type="date" id="jump-solar-date" />
+            </label>
+            <button type="button" id="btn-today" class="btn btn-outline btn-sm">今日</button>
+            <button type="button" id="btn-clear-palace" class="btn btn-outline btn-sm" hidden>清除飞星</button>
+          </div>
+        </div>
+
+        <div class="transit-selectors">
+          <div class="t-ctl" id="ctl-dayun">
+            <span class="t-lbl">大运</span>
+            <button type="button" class="step-btn" data-step="dayun" data-dir="-1" aria-label="上一大运">◀</button>
+            <select id="sel-dayun"></select>
+            <button type="button" class="step-btn" data-step="dayun" data-dir="1" aria-label="下一大运">▶</button>
+          </div>
+
+          <div class="t-ctl" id="ctl-year">
+            <span class="t-lbl">年运</span>
+            <button type="button" class="step-btn" data-step="year" data-dir="-1" aria-label="上一年">◀</button>
+            <select id="sel-year"></select>
+            <button type="button" class="step-btn" data-step="year" data-dir="1" aria-label="下一年">▶</button>
+          </div>
+
+          <div class="t-ctl" id="ctl-month">
+            <span class="t-lbl">月运</span>
+            <button type="button" class="step-btn" data-step="month" data-dir="-1" aria-label="上一月">◀</button>
+            <select id="sel-month"></select>
+            <button type="button" class="step-btn" data-step="month" data-dir="1" aria-label="下一月">▶</button>
+          </div>
+
+          <div class="t-ctl" id="ctl-day">
+            <span class="t-lbl">日运</span>
+            <button type="button" class="step-btn" data-step="day" data-dir="-1" aria-label="上一日">◀</button>
+            <select id="sel-day"></select>
+            <button type="button" class="step-btn" data-step="day" data-dir="1" aria-label="下一日">▶</button>
+          </div>
+
+          <div class="t-ctl" id="ctl-hour">
+            <span class="t-lbl">时运</span>
+            <button type="button" class="step-btn" data-step="hour" data-dir="-1" aria-label="上一时辰">◀</button>
+            <select id="sel-hour"></select>
+            <button type="button" class="step-btn" data-step="hour" data-dir="1" aria-label="下一时辰">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 盘面规则设置 -->
+      <section class="toolbar settings-toolbar" id="topbar-controls" aria-label="盘面设置">
+        <label class="ctrl-inline">
+          <span>四化流派</span>
+          <select id="sihua-school">
+            <option value="common">通行/飞星</option>
+            <option value="quanshu">全书古本</option>
+            <option value="zhongzhou">中州派</option>
+            <option value="south">南派(庚同阴)</option>
+          </select>
+        </label>
+
+        <label class="ctrl-inline">
+          <span>流运取干</span>
+          <select id="transit-stem-mode">
+            <option value="ganzhi">干支天干</option>
+            <option value="palace">宫位天干</option>
+          </select>
+        </label>
+
+        <label class="ctrl-inline">
+          <span>自化显示</span>
+          <select id="selfhua-filter">
+            <option value="all">全部 (内向+外相)</option>
+            <option value="in">仅内向 (向心)</option>
+            <option value="out">仅外相 (离心)</option>
+            <option value="none">隐藏自化</option>
+          </select>
+        </label>
+
+        <label class="check-chip">
+          <input type="checkbox" id="toggle-late-zi" checked />
+          <span>23点换日</span>
+        </label>
+      </section>
+    </aside>
+
+    <!-- 侧栏收起时的浮动恢复按钮 -->
+    <button type="button" id="btn-expand-sidebar" class="btn btn-outline btn-sm expand-sidebar-btn" hidden>展开栏 ▶</button>
+
+    <!-- 右侧主盘区：Web端一屏正四方；手机端正方全览 + 下屏大字详看 -->
+    <main class="chart-stage">
+      <div class="chart-wrap" id="chart-wrap">
+        <div class="zw-scaler" id="zw-scaler">
+          <div class="zw-grid" id="zw-grid"></div>
+          <svg class="flying-svg" id="flying-svg" aria-hidden="true"></svg>
+        </div>
+      </div>
+
+      <!-- 手机端下屏大字详看区（在“正方全览”模式下显示：默认看四化表，点击宫位看该宫大字全星与飞星） -->
+      <section class="mobile-inspector" id="mobile-inspector" aria-label="宫位与四化详看"></section>
+    </main>
+  </div>
+
+  <script src="js/lunar.js"></script>
+  <script src="js/person.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
