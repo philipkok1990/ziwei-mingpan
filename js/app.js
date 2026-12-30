@@ -274,9 +274,9 @@
     const isDetail = els.appRoot.classList.contains('mobile-detail-grid');
     if (isMobile && !isDetail) {
       const w = els.chartWrap.clientWidth || (window.innerWidth - 10);
-      const scale = Math.min(1, Math.max(0.25, w / 800));
+      const scale = Math.min(1, Math.max(0.25, w / 830));
       els.zwScaler.style.transform = `scale(${scale})`;
-      els.chartWrap.style.height = `${Math.ceil(800 * scale)}px`;
+      els.chartWrap.style.height = `${Math.ceil(830 * scale)}px`;
     } else {
       els.zwScaler.style.transform = '';
       els.chartWrap.style.height = '';
@@ -686,7 +686,7 @@
     const defs = Object.entries(colors)
       .map(
         ([k, c]) => `
-        <marker id="arr-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <marker id="arr-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
           <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="${c}" />
         </marker>
       `
@@ -711,7 +711,7 @@
         const drawEdgeArrows = (items, dir) => {
           if (items.length === 0) return;
           const vec = dir === 'out' ? pos.outVec : pos.inVec;
-          const len = 14;
+          const len = 12;
           const norm = Math.hypot(vec[0], vec[1]) || 1;
           const dx = (vec[0] / norm) * len;
           const dy = (vec[1] / norm) * len;
@@ -753,9 +753,9 @@
 
             const ex = sx + dx;
             const ey = sy + dy;
-            const dash = dir === 'in' ? ' stroke-dasharray="3 2"' : '';
+            const dash = dir === 'in' ? ' stroke-dasharray="3.5 2"' : '';
             parts.push(
-              `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${colors[item.type]}" stroke-width="2"${dash} marker-end="url(#arr-${item.type})" opacity="0.95" />`
+              `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${colors[item.type]}" stroke-width="2.4"${dash} marker-end="url(#arr-${item.type})" opacity="0.98" />`
             );
           });
         };
