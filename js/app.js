@@ -284,6 +284,68 @@
     }
   }
 
+  const LAYER_PANEL_TITLE = {
+    natal: '原本宫位',
+    dayun: '大运宫位',
+    year: '年运宫位',
+    month: '月运宫位',
+    day: '日运宫位',
+    hour: '时运宫位'
+  };
+
+  const LAYER_SHORT_TAG = {
+    natal: '原本',
+    dayun: '大运',
+    year: '年运',
+    month: '月运',
+    day: '日运',
+    hour: '时运'
+  };
+
+  const LAYER_VALUE_PREFIX = {
+    natal: '',
+    dayun: '大运',
+    year: '流年',
+    month: '流月',
+    day: '流日',
+    hour: '流时'
+  };
+
+  const LAYER_MING_SHORT = {
+    natal: '本命',
+    dayun: '大命',
+    year: '年命',
+    month: '月命',
+    day: '日命',
+    hour: '时命'
+  };
+
+  function getPalaceLayerEntries(branch) {
+    const ch = state.chart;
+    const tr = state.transit;
+    const p = ch.palaces[branch];
+    return tr.layers.map((layer) => {
+      const baseName = layer.key === 'natal' ? p.palaceName : layer.palaceFullNames[branch];
+      return {
+        key: layer.key,
+        title: LAYER_PANEL_TITLE[layer.key],
+        shortTag: LAYER_SHORT_TAG[layer.key],
+        palaceName: baseName,
+        fullTitleName:
+          layer.key === 'natal'
+            ? `${baseName}${p.isShen ? ' (身宫)' : ''}`
+            : `${LAYER_VALUE_PREFIX[layer.key]}${baseName}`,
+        ganZhi: layer.ganZhi.split(' ')[0]
+      };
+    });
+  }
+
+  function renderPalaceRelChips(branch) {
+    return getPalaceLayerEntries(branch)
+      .map((entry) => `<span class="dp-rel-chip">${esc(entry.shortTag)}:${esc(entry.palaceName)}</span>`)
+      .join('');
+  }
+
   function renderAll() {
     if (!state.chart) return;
     state.transit = E.calcTransit(state.chart, {
@@ -303,113 +365,159 @@
     }
 
     renderGrid(flying);
-    renderMobileInspector(flying);
+    renderDetailPanel(flying);
     applyMobileScale();
     requestAnimationFrame(() => drawOverlaySvg(flying));
   }
 
-  function renderMobileInspector(flying) {
-    if (!els.mobileInspector || !state.chart || !state.transit) return;
+  function renderDetailPanel(flying) {
+    if (!els.detailPanel || !state.chart || !state.transit) return;
     const ch = state.chart;
     const tr = state.transit;
+    const activeLayer = tr.layers[tr.layers.length - 1];
+    const focusBranch = flying ? flying.sourceBranch : activeLayer.mingBranch;
+    const p = ch.palaces[focusBranch];
+    const pos = GRID_LAYOUT[focusBranch];
+    const flyingForPanel = flying || E.getPalaceFlying(ch, focusBranch);
+    const incomingList = E.getPalaceIncoming(ch, focusBranch);
+    const layerEntries = getPalaceLayerEntries(focusBranch);
 
-    if (flying) {
-      const b = flying.sourceBranch;
-      const p = ch.palaces[b];
-      const pos = GRID_LAYOUT[b];
-      const starsHtml = p.stars
-        .map((star) => {
-          const flyHit = flying.targets[star.id];
-          const tList = tr.starTransformMap[star.id] || [];
-          const cls = ['mi-star-big'];
-          if (star.group !== 'major') cls.push('is-aux');
-          if (flyHit) cls.push(`fly-${flyHit.type}`);
-          else if (tList.length > 0) cls.push(`sihua-bg-${tList[tList.length - 1].type}`);
-
-          const badges = [];
-          tList.forEach((t) => badges.push(`<span class="hua-badge hua-${t.type}">${esc(t.label)}</span>`));
-          if (flyHit) badges.push(`<span class="hua-badge hua-${flyHit.type}">飞${esc(flyHit.typeShort)}</span>`);
-          star.selfHua.forEach((sh) => {
-            if (state.selfHuaFilter === 'none') return;
-            if (state.selfHuaFilter === 'in' && sh.dir !== 'in') return;
-            if (state.selfHuaFilter === 'out' && sh.dir !== 'out') return;
-            const arrow = sh.dir === 'out' ? pos.outSym : pos.inSym;
-            badges.push(`<span class="self-badge is-${sh.dir} self-${sh.type}">${esc(sh.shortDir)}${esc(sh.typeShort)}${arrow}</span>`);
-          });
-          const br = star.brightness ? `<span class="star-bright">${esc(star.brightness)}</span>` : '';
-          return `<span class="${cls.join(' ')}">${esc(star.name)}${br}${badges.join('')}</span>`;
-        })
-        .join('');
-
-      const flyGrid = flying.items
-        .map((item) => {
-          const selfTag = item.isSelfOut ? '·外相' : item.isSelfIn ? '·内向' : '';
-          return `<div class="mi-fly-card ${item.type}">${esc(item.typeName)} → ${esc(item.starName)} (${esc(ch.palaces[item.targetBranch].palaceName)}${selfTag})</div>`;
-        })
-        .join('');
-
-      const transitStars = tr.transitStarsByBranch[b];
-      const minorText = p.minorStars.map((m) => esc(m.name)).join(' · ');
-
-      els.mobileInspector.innerHTML = `
-        <div class="mi-head">
-          <div>
-            <span class="mi-title">${esc(p.palaceName)} [${esc(p.ganZhi)}]${p.isShen ? ' · 身宫' : ''}</span>
-            <div class="mi-sub">${esc(p.dayunRange)}岁 · ${esc(p.changsheng)} · ${esc(p.boshi)} · ${esc(tr.suiqianByBranch[b])} · ${esc(tr.jiangqianByBranch[b])}</div>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-inspector-close">返回总览</button>
-        </div>
-        <div>
-          <div class="mi-section-label">本宫星曜（14主星 / 辅煞 / 四化 / 自化）</div>
-          <div class="mi-stars-wrap">${starsHtml || '<span>（无主辅星）</span>'}</div>
-        </div>
-        <div>
-          <div class="mi-section-label">宫干飞星四化（${esc(p.stemName)}干）</div>
-          <div class="mi-fly-grid">${flyGrid}</div>
-        </div>
-        <div class="mi-minor-list"><strong>杂曜：</strong>${minorText}</div>
-        ${transitStars.length > 0 ? `<div class="mi-minor-list"><strong>流曜：</strong>${transitStars.map(esc).join(' · ')}</div>` : ''}
-      `;
-      const closeBtn = $('btn-inspector-close');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-          state.selectedPalaceBranch = null;
-          renderAll();
-        });
-      }
-      return;
-    }
-
-    const rowsHtml = tr.layers
-      .map((layer) => {
-        const cells = E.SIHUA_TYPES.map((t) => {
-          const starId = layer.sihua[t.key];
-          const starName = E.STAR_META[starId].name;
-          const pName = ch.palaces[ch.starLocation[starId]].palaceShort;
-          return `<td class="matrix-cell ${t.key}">${esc(starName)}<span class="m-palace">${esc(pName)}</span></td>`;
-        }).join('');
-        return `<tr><td class="row-label">${esc(layer.label)}<small>${esc(layer.ganZhi)}</small></td>${cells}</tr>`;
+    const shortcutHtml = tr.layers
+      .map((l) => {
+        const isActive = l.mingBranch === focusBranch;
+        const bName = ch.palaces[l.mingBranch].branchName;
+        return `<button type="button" class="dp-shortcut${isActive ? ' active' : ''}" data-branch="${l.mingBranch}">${esc(LAYER_MING_SHORT[l.key])}(${esc(bName)})</button>`;
       })
       .join('');
 
-    els.mobileInspector.innerHTML = `
-      <div class="mi-head">
-        <div>
-          <span class="mi-title">${esc(ch.input.name)} · ${esc(ch.genderText)} · ${esc(ch.bureauName)}</span>
-          <div class="mi-sub">${esc(ch.lunarText)} · 四柱：${esc(ch.pillars.year.text)} ${esc(ch.pillars.month.text)} ${esc(ch.pillars.day.text)} ${esc(ch.pillars.hour.text)}</div>
+    const layerGridHtml = layerEntries
+      .map(
+        (entry) =>
+          `<div class="dp-layer-box"><span class="dp-layer-k">${esc(entry.title)} · ${esc(entry.ganZhi)}</span><span class="dp-layer-v">${esc(entry.fullTitleName)}</span></div>`
+      )
+      .join('');
+
+    const sanfangBranches = [
+      [(focusBranch + 6) % 12, '对宫'],
+      [(focusBranch + 4) % 12, '三合'],
+      [(focusBranch + 8) % 12, '三合']
+    ];
+    const sanfangHtml = sanfangBranches
+      .map(([rb, relLabel]) => {
+        const rp = ch.palaces[rb];
+        return `<button type="button" class="dp-rel-btn" data-branch="${rb}"><div class="dp-rel-btn-top"><span>${esc(relLabel)} · ${esc(rp.palaceName)}</span><span>[${esc(rp.ganZhi)}]</span></div><div class="dp-flow-palaces">${renderPalaceRelChips(rb)}</div></button>`;
+      })
+      .join('');
+
+    const starsHtml = p.stars
+      .map((star) => {
+        const flyHit = flying ? flying.targets[star.id] : null;
+        const tList = tr.starTransformMap[star.id] || [];
+        const rowCls = ['dp-star-row'];
+        if (flyHit) rowCls.push(`fly-${flyHit.type}`);
+        else if (tList.length > 0) rowCls.push(`sihua-bg-${tList[tList.length - 1].type}`);
+        else if (star.selfHua.length > 0) rowCls.push(`sihua-bg-${star.selfHua[0].type}`);
+
+        const badges = [];
+        tList.forEach((t) => badges.push(`<span class="hua-badge hua-${t.type}">${esc(t.label)}</span>`));
+        if (flyHit) badges.push(`<span class="hua-badge hua-${flyHit.type}">飞${esc(flyHit.typeShort)}</span>`);
+        star.selfHua.forEach((sh) => {
+          const arrow = sh.dir === 'out' ? pos.outSym : pos.inSym;
+          const dirTag = sh.dir === 'out' ? `离心${sh.typeShort}(外)` : `向心${sh.typeShort}(内)`;
+          badges.push(`<span class="self-badge is-${sh.dir} self-${sh.type}">${esc(dirTag)}${arrow}</span>`);
+        });
+
+        const brHtml = star.brightness ? `<span class="dp-star-bright">${esc(star.brightness)}</span>` : '';
+        const nameCls = star.group !== 'major' ? 'dp-star-name is-aux' : 'dp-star-name';
+        return `<div class="${rowCls.join(' ')}"><div class="dp-star-left"><span class="${nameCls}">${esc(star.name)}</span>${brHtml}</div><div class="dp-star-badges">${badges.join('')}</div></div>`;
+      })
+      .join('');
+
+    const transitStars = tr.transitStarsByBranch[focusBranch];
+    const minorText = p.minorStars.map((m) => esc(m.name)).join(' · ');
+
+    const flyOutHtml = flyingForPanel.items
+      .map((item) => {
+        const isStrong = item.isSelfOut || item.isSelfIn;
+        const flowTag = item.isSelfOut
+          ? '离心自化(离)'
+          : item.isSelfIn
+            ? '向心入对宫(内)'
+            : `飞入 [${item.targetGanZhi}]`;
+        const brText = item.brightness ? ` (${item.brightness})` : '';
+        return `<button type="button" class="dp-flow-card ${item.type}${isStrong ? ' is-strong' : ''}" data-branch="${item.targetBranch}"><div class="dp-flow-main"><span>${esc(item.typeName)} → ${esc(item.starName)}${esc(brText)}</span><span class="dp-flow-tag">${esc(flowTag)}</span></div><div class="dp-flow-palaces">${renderPalaceRelChips(item.targetBranch)}</div></button>`;
+      })
+      .join('');
+
+    const flyInHtml = incomingList
+      .map((inc) => {
+        const isStrong = inc.isSelfOut || inc.isSelfIn;
+        const inTag = inc.isSelfOut
+          ? '本宫离心自化(离)'
+          : inc.isSelfIn
+            ? '对宫向心飞来(内)'
+            : '他宫飞入';
+        const brText = inc.brightness ? ` (${inc.brightness})` : '';
+        return `<button type="button" class="dp-flow-card ${inc.type}${isStrong ? ' is-strong' : ''}" data-branch="${inc.fromBranch}"><div class="dp-flow-main"><span>${esc(inc.fromPalaceName)}[${esc(inc.fromGanZhi)}] ${esc(inc.typeShort)} → ${esc(inc.starName)}${esc(brText)}</span><span class="dp-flow-tag">${esc(inTag)}</span></div><div class="dp-flow-palaces">${renderPalaceRelChips(inc.fromBranch)}</div></button>`;
+      })
+      .join('');
+
+    const stemIncomingCards = [];
+    tr.layers.forEach((layer) => {
+      E.SIHUA_TYPES.forEach((t) => {
+        const starId = layer.sihua[t.key];
+        if (ch.starLocation[starId] !== focusBranch) return;
+        const starObj = p.stars.find((s) => s.id === starId);
+        const brText = starObj && starObj.brightness ? ` (${starObj.brightness})` : '';
+        const stemLabel = layer.key === 'natal' ? '生年干' : `${LAYER_SHORT_TAG[layer.key]}干`;
+        const mingLabel = layer.key === 'natal' ? '生年命宫' : LAYER_MING_SHORT[layer.key];
+        stemIncomingCards.push(
+          `<button type="button" class="dp-flow-card ${t.key}" data-branch="${layer.mingBranch}"><div class="dp-flow-main"><span>${esc(stemLabel)}[${esc(layer.ganZhi.split(' ')[0])}] ${esc(t.name)} → ${esc(E.STAR_META[starId].name)}${esc(brText)}</span><span class="dp-flow-tag">${esc(mingLabel)}[${esc(ch.palaces[layer.mingBranch].ganZhi)}]</span></div><div class="dp-flow-palaces">${renderPalaceRelChips(layer.mingBranch)}</div></button>`
+        );
+      });
+    });
+
+    const modeBadge = flying
+      ? `<button type="button" class="btn btn-outline btn-sm" id="btn-panel-clear">取消选宫</button>`
+      : `<span class="dp-flow-tag">跟随:${esc(LAYER_MING_SHORT[activeLayer.key])}</span>`;
+
+    els.detailPanel.innerHTML = `
+      <div class="dp-head">
+        <div class="dp-head-top">
+          <div>
+            <h2 class="dp-title">${esc(p.palaceName)} [${esc(p.ganZhi)}]${p.isShen ? ' · 身宫' : ''}</h2>
+            <div class="dp-sub">${esc(p.dayunRange)}岁 · ${esc(p.changsheng)} · ${esc(p.boshi)} · ${esc(tr.suiqianByBranch[focusBranch])} · ${esc(tr.jiangqianByBranch[focusBranch])}</div>
+          </div>
+          ${modeBadge}
         </div>
+        <div class="dp-shortcuts">${shortcutHtml}</div>
       </div>
-      <div class="mi-table-wrap">
-        <div class="sihua-matrix-wrap">
-          <table class="sihua-matrix">
-            <thead>
-              <tr><th>层级</th><th class="col-lu">化禄</th><th class="col-quan">化权</th><th class="col-ke">化科</th><th class="col-ji">化忌</th></tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="mi-sub">点击上方正方命盘中任意宫位，可在此查看放大星曜与宫干飞星四化。</div>
+
+      <section class="dp-sec">
+        <div class="dp-sec-title">相关宫位（原本宫 / 运限叠宫）<span>点击三方四正可切换</span></div>
+        <div class="dp-layer-grid">${layerGridHtml}</div>
+        <div class="dp-sanfang-list">${sanfangHtml}</div>
+      </section>
+
+      <section class="dp-sec">
+        <div class="dp-sec-title">星曜 · 庙旺 · 4化星（含自化内/离）<span>${p.stars.length}主辅 + ${p.minorStars.length}杂曜</span></div>
+        <div class="dp-stars-list">${starsHtml || '<div class="dp-empty">本宫无主辅星</div>'}</div>
+        <div class="dp-minor-box"><strong>杂曜：</strong>${minorText || '无'}</div>
+        ${transitStars.length > 0 ? `<div class="dp-minor-box"><strong>流曜：</strong>${transitStars.map(esc).join(' · ')}</div>` : ''}
+      </section>
+
+      <section class="dp-sec">
+        <div class="dp-sec-title">4化星去哪里（${esc(p.stemName)}干飞出）<span>点击可跳至落宫</span></div>
+        <div class="dp-flow-list">${flyOutHtml}</div>
+      </section>
+
+      <section class="dp-sec">
+        <div class="dp-sec-title">哪里飞过来（飞入${esc(p.palaceShort)}）<span>点击可跳至来源宫</span></div>
+        <div class="dp-subhead">十二宫干飞入</div>
+        <div class="dp-flow-list">${flyInHtml || '<div class="dp-empty">十二宫干暂无化星落入本宫</div>'}</div>
+        <div class="dp-subhead">生年 / 运限干落入本宫</div>
+        <div class="dp-flow-list">${stemIncomingCards.join('') || '<div class="dp-empty">生年及当前运限干暂无化星落入本宫</div>'}</div>
+      </section>
     `;
   }
 
@@ -1182,6 +1290,23 @@
       renderAll();
     });
 
+    if (els.detailPanel) {
+      els.detailPanel.addEventListener('click', (e) => {
+        if (e.target.closest && e.target.closest('#btn-panel-clear')) {
+          state.selectedPalaceBranch = null;
+          renderAll();
+          return;
+        }
+        const jumpEl = e.target.closest ? e.target.closest('[data-branch]') : null;
+        if (!jumpEl) return;
+        const b = parseInt(jumpEl.dataset.branch, 10);
+        if (!Number.isNaN(b)) {
+          state.selectedPalaceBranch = b;
+          renderAll();
+        }
+      });
+    }
+
     els.btnClearPalace.addEventListener('click', () => {
       state.selectedPalaceBranch = null;
       renderAll();
@@ -1222,7 +1347,7 @@
     els.btnMobileToday = $('btn-mobile-today');
     els.btnMobileClear = $('btn-mobile-clear');
     els.mobileTransitSummary = $('mobile-transit-summary');
-    els.mobileInspector = $('mobile-inspector');
+    els.detailPanel = $('detail-panel');
     els.personName = $('person-name');
     els.personGender = $('person-gender');
     els.birthDate = $('birth-date');

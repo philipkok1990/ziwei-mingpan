@@ -185,7 +185,7 @@
     <!-- 侧栏收起时的浮动恢复按钮 -->
     <button type="button" id="btn-expand-sidebar" class="btn btn-outline btn-sm expand-sidebar-btn" hidden>展开栏 ▶</button>
 
-    <!-- 右侧主盘区：Web端一屏正四方；手机端正方全览 + 下屏大字详看 -->
+    <!-- 中间主盘区：Web端一屏正四方；手机端正方全览 -->
     <main class="chart-stage">
       <div class="chart-wrap" id="chart-wrap">
         <div class="zw-scaler" id="zw-scaler">
@@ -193,10 +193,10 @@
           <svg class="flying-svg" id="flying-svg" aria-hidden="true"></svg>
         </div>
       </div>
-
-      <!-- 手机端下屏大字详看区（在“正方全览”模式下显示：默认看四化表，点击宫位看该宫大字全星与飞星） -->
-      <section class="mobile-inspector" id="mobile-inspector" aria-label="宫位与四化详看"></section>
     </main>
+
+    <!-- 右侧详板（Web端固定右侧，手机/窄屏端位于命盘下方） -->
+    <aside class="detail-panel" id="detail-panel" aria-label="宫位与四化飞星详板"></aside>
   </div>
 
   <script src="js/lunar.js"></script>

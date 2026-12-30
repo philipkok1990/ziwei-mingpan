@@ -579,7 +579,7 @@ window.ZiweiEngine = (() => {
     };
   }
 
-  // 计算任意被点击宫位的飞星四化
+  // 计算任意被点击宫位的飞星四化（去哪里）
   function getPalaceFlying(chart, sourceBranch) {
     if (sourceBranch === null || sourceBranch === undefined) return null;
     const p = chart.palaces[sourceBranch];
@@ -591,6 +591,7 @@ window.ZiweiEngine = (() => {
       const starId = sh[t.key];
       const targetBranch = chart.starLocation[starId];
       const targetPalace = chart.palaces[targetBranch];
+      const targetStar = targetPalace.stars.find((s) => s.id === starId);
       const isSelfOut = targetBranch === sourceBranch;
       const isSelfIn = targetBranch === (sourceBranch + 6) % 12;
       targets[starId] = {
@@ -599,8 +600,10 @@ window.ZiweiEngine = (() => {
         typeShort: t.short,
         starId,
         starName: STAR_META[starId].name,
+        brightness: targetStar ? targetStar.brightness : '',
         targetBranch,
         targetPalaceName: targetPalace.palaceName,
+        targetGanZhi: targetPalace.ganZhi,
         isSelfOut,
         isSelfIn
       };
@@ -622,14 +625,51 @@ window.ZiweiEngine = (() => {
     };
   }
 
-  // 根据 12 命宫起始支生成 12 宫短标签映射 (branch -> '运命' / '年财'...)
+  // 计算飞入目标宫位的各宫宫干四化（哪里飞过来，包含本宫离心与对宫向心）
+  function getPalaceIncoming(chart, targetBranch) {
+    if (targetBranch === null || targetBranch === undefined) return [];
+    const targetPalace = chart.palaces[targetBranch];
+    if (!targetPalace) return [];
+    const incoming = [];
+
+    for (let srcBranch = 0; srcBranch < 12; srcBranch++) {
+      const srcPalace = chart.palaces[srcBranch];
+      const sh = getSiHuaByStem(srcPalace.stem, chart.options.sihuaSchool);
+      SIHUA_TYPES.forEach((t) => {
+        const starId = sh[t.key];
+        if (chart.starLocation[starId] !== targetBranch) return;
+        const starObj = targetPalace.stars.find((s) => s.id === starId);
+        const isSelfOut = srcBranch === targetBranch;
+        const isSelfIn = srcBranch === (targetBranch + 6) % 12;
+        incoming.push({
+          type: t.key,
+          typeName: t.name,
+          typeShort: t.short,
+          starId,
+          starName: STAR_META[starId].name,
+          brightness: starObj ? starObj.brightness : '',
+          fromBranch: srcBranch,
+          fromGanZhi: srcPalace.ganZhi,
+          fromStemName: srcPalace.stemName,
+          fromPalaceName: srcPalace.palaceName,
+          isSelfOut,
+          isSelfIn
+        });
+      });
+    }
+    return incoming;
+  }
+
+  // 根据 12 命宫起始支生成 12 宫短标签与完整宫名映射
   function buildOverlayNames(mingBranch, prefix) {
-    const map = {};
+    const shortMap = {};
+    const fullMap = {};
     for (let k = 0; k < 12; k++) {
       const b = ((mingBranch - k) % 12 + 12) % 12;
-      map[b] = `${prefix}${PALACE_SHORTS[k]}`;
+      shortMap[b] = `${prefix}${PALACE_SHORTS[k]}`;
+      fullMap[b] = PALACE_NAMES[k];
     }
-    return map;
+    return { shortMap, fullMap };
   }
 
   // 计算五层运限叠盘（大运、年运、月运、日运、时运）
@@ -656,6 +696,7 @@ window.ZiweiEngine = (() => {
     const dy = chart.dayunList[dyIdx];
     const dyActive = Boolean(filter.enableDayun);
     if (dyActive) {
+      const dyOv = buildOverlayNames(dy.branch, '运');
       layers.push({
         key: 'dayun',
         label: '大运',
@@ -665,7 +706,8 @@ window.ZiweiEngine = (() => {
         mingBranch: dy.branch,
         sihua: getSiHuaByStem(dy.stem, school),
         enabled: true,
-        palaceNames: buildOverlayNames(dy.branch, '运')
+        palaceNames: dyOv.shortMap,
+        palaceFullNames: dyOv.fullMap
       });
     }
 
@@ -676,6 +718,7 @@ window.ZiweiEngine = (() => {
     const yearStemForSihua = stemMode === 'palace' ? chart.palaceStems[yearMingBranch] : yearGz.stem;
     if (filter.enableYear) {
       const age = targetYear - chart.lunar.year + 1;
+      const yrOv = buildOverlayNames(yearMingBranch, '年');
       layers.push({
         key: 'year',
         label: '流年',
@@ -685,7 +728,8 @@ window.ZiweiEngine = (() => {
         mingBranch: yearMingBranch,
         sihua: getSiHuaByStem(yearStemForSihua, school),
         enabled: true,
-        palaceNames: buildOverlayNames(yearMingBranch, '年')
+        palaceNames: yrOv.shortMap,
+        palaceFullNames: yrOv.fullMap
       });
     }
 
@@ -707,6 +751,7 @@ window.ZiweiEngine = (() => {
     const monthStemForSihua = stemMode === 'palace' ? chart.palaceStems[monthMingBranch] : monthGz.stem;
     if (filter.enableMonth) {
       const mLabel = `${tIsLeap ? '闰' : ''}${L.LUNAR_MONTH_NAMES[tMonth - 1]}月`;
+      const moOv = buildOverlayNames(monthMingBranch, '月');
       layers.push({
         key: 'month',
         label: '流月',
@@ -716,7 +761,8 @@ window.ZiweiEngine = (() => {
         mingBranch: monthMingBranch,
         sihua: getSiHuaByStem(monthStemForSihua, school),
         enabled: true,
-        palaceNames: buildOverlayNames(monthMingBranch, '月')
+        palaceNames: moOv.shortMap,
+        palaceFullNames: moOv.fullMap
       });
     }
 
@@ -730,6 +776,7 @@ window.ZiweiEngine = (() => {
     const dayStemForSihua = stemMode === 'palace' ? chart.palaceStems[dayMingBranch] : dayGz.stem;
     if (filter.enableDay) {
       const dLabel = L.LUNAR_DAY_NAMES[solarInfo.lunarDay] || String(solarInfo.lunarDay);
+      const dyOv = buildOverlayNames(dayMingBranch, '日');
       layers.push({
         key: 'day',
         label: '流日',
@@ -739,7 +786,8 @@ window.ZiweiEngine = (() => {
         mingBranch: dayMingBranch,
         sihua: getSiHuaByStem(dayStemForSihua, school),
         enabled: true,
-        palaceNames: buildOverlayNames(dayMingBranch, '日')
+        palaceNames: dyOv.shortMap,
+        palaceFullNames: dyOv.fullMap
       });
     }
 
@@ -748,6 +796,7 @@ window.ZiweiEngine = (() => {
     const hourMingBranch = (dayMingBranch + tHour) % 12;
     const hourStemForSihua = stemMode === 'palace' ? chart.palaceStems[hourMingBranch] : hourGz.stem;
     if (filter.enableHour) {
+      const hrOv = buildOverlayNames(hourMingBranch, '时');
       layers.push({
         key: 'hour',
         label: '流时',
@@ -757,7 +806,8 @@ window.ZiweiEngine = (() => {
         mingBranch: hourMingBranch,
         sihua: getSiHuaByStem(hourStemForSihua, school),
         enabled: true,
-        palaceNames: buildOverlayNames(hourMingBranch, '时')
+        palaceNames: hrOv.shortMap,
+        palaceFullNames: hrOv.fullMap
       });
     }
 
@@ -845,6 +895,7 @@ window.ZiweiEngine = (() => {
     SIHUA_TYPES,
     calcChart,
     getPalaceFlying,
+    getPalaceIncoming,
     calcTransit
   };
 })();
