@@ -35,6 +35,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -1062,8 +1066,9 @@ body {
     gap: 8px;
   }
 
-  .web-only-btn {
-    display: none;
+  .web-only-btn,
+  .expand-sidebar-btn {
+    display: none !important;
   }
 
   .profile-form {
@@ -1104,8 +1109,9 @@ body {
     gap: 5px;
   }
 
-  .web-only-btn {
-    display: none;
+  .web-only-btn,
+  .expand-sidebar-btn {
+    display: none !important;
   }
 
   .sidebar {
